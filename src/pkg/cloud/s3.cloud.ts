@@ -2,7 +2,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } fro
 import { ICloudProvider } from "./cloud.interface";
 import { promise } from "zod";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { toSec } from "../utils/convert_time_units";
+import { toSec } from "../utils/convert.time.units";
 interface IS3Config {
     region : string, 
     accessKey : string, 

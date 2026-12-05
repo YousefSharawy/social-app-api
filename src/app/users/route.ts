@@ -1,16 +1,16 @@
 import { Router } from "express";
-import { uploadSingle } from "../../lib/media/multer";
 import { guard } from "../../lib/auth/guard";
 import { container } from "tsyringe";
 import { UserController } from "./controller/user.controller";
 import { TOKENS } from "../../lib/di/tokens";
+import { uploadSingleFile } from "../../pkg/media/multer";
 
 export const userRouter = Router();
 const userController = container.resolve<UserController>(TOKENS.UserController);
 userRouter.post(
   "/upload-profile-picture",
   guard,
-  uploadSingle("pp"),
+  uploadSingleFile("pp"),
   userController.uploadProfilePicture,
 );
 userRouter.delete(
@@ -27,3 +27,4 @@ userRouter.delete("/:id/follow", guard, userController.unfollowUser);
 userRouter.get("/search", guard, userController.searchUsers);
 userRouter.get('/suggestions', guard , userController.getUserSuggestions);
 userRouter.patch('/me/privacy', guard , userController.changeAccountPrivacy);
+userRouter.delete('/follow-request/:targetId', guard , userController.cancelFollowRequest);

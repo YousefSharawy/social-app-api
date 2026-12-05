@@ -1,21 +1,8 @@
-import { Schema, Types, model } from "mongoose";
+import { Schema, model } from "mongoose";
 import { Gender, Provider } from "../../../lib/enum/enum";
+import { IUser } from "../interface/user.interface";
 
-export interface IUser {
-  userName: string;
-  email: string;
-  password: string;
-  provider: number;
-  gender?: number;
-  isDeleted?: boolean;
-  isVerified?: boolean;
-  is2FactorAuthEnabled?: boolean;
-  profilePicturePath: string;
-  bio?: string;
-  followers: Types.ObjectId[];
-  following: Types.ObjectId[];
-  isPrivate?: boolean;
-}
+
 
 const schema = new Schema<IUser>({
   userName: {
@@ -83,5 +70,6 @@ const schema = new Schema<IUser>({
     type: Boolean,
     default: false,
   },
+  fcmToken :[String],
 });
-export const User = model("User", schema);
+export const User = model<IUser>("User", schema);

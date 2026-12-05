@@ -1,7 +1,7 @@
-import { Types } from "mongoose";
-import { IUser, User } from "../model/user.model";
+import { User } from "../model/user.model";
 import { AbstractRepository } from "../../../lib/db/abstract.repository";
 import { injectable } from "tsyringe";
+import { IUser } from "../interface/user.interface";
 
 @injectable()
 export class UserRepo extends AbstractRepository <IUser> {

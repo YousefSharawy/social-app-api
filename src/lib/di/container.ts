@@ -4,11 +4,13 @@ import { AuthRepo } from "../../app/auth/repo/auth.repo";
 import { AuthService } from "../../app/auth/service/auth.service";
 import { AuthController } from "../../app/auth/controller/auth.controller";
 import { UserRepo } from "../../app/users/repo/user.repo";
+import { FollowRequestRepo } from "../../app/users/repo/follow.request.repo";
+import { BlockListRepo } from "../../app/users/repo/block.list.repo";
 import { UserService } from "../../app/users/service/user.service";
 import { UserController } from "../../app/users/controller/user.controller";
 import { s3CloudProvider } from "../cloud/init";
 import { cacheProvider } from "../cache/init";
-import { mailjetProvider } from "../email/init";
+import { firebaseProvider, mailjetProvider } from "../notification/init";
 import { PostRepo } from "../../app/posts/repo/post.repo";
 import { PostService } from "../../app/posts/service/post.service";
 import { PostController } from "../../app/posts/controller/post.controller";
@@ -21,6 +23,8 @@ container.registerSingleton<AuthRepo>(TOKENS.AuthRepo, AuthRepo);
 container.registerSingleton<UserRepo>(TOKENS.UserRepo, UserRepo);
 container.registerSingleton<PostRepo>(TOKENS.PostRepo, PostRepo);
 container.registerSingleton<CommentRepo>(TOKENS.CommentRepo, CommentRepo);
+container.registerSingleton<FollowRequestRepo>(TOKENS.FollowRequestRepo, FollowRequestRepo);
+container.registerSingleton<BlockListRepo>(TOKENS.BlockListRepo, BlockListRepo);
 
 // Services
 container.registerSingleton<AuthService>(TOKENS.AuthService, AuthService);
@@ -38,5 +42,7 @@ container.registerSingleton<CommentController>(TOKENS.CommentController, Comment
 container.registerInstance(TOKENS.CacheProvider ,cacheProvider);
 container.registerInstance(TOKENS.CloudProvider , s3CloudProvider);
 container.registerInstance(TOKENS.MaijetProvider , mailjetProvider);
+container.registerInstance(TOKENS.FirebaseProvider , firebaseProvider);
+
 
 export default container ; 

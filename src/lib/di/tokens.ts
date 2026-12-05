@@ -6,6 +6,8 @@ export const TOKENS = {
     UserService : Symbol('UserService'),
     UserController : Symbol('UserController'),
     UserRepo : Symbol('UserRepo'),
+    FollowRequestRepo : Symbol('FollowRequestRepo'),
+    BlockListRepo : Symbol('BlockListRepo'),
 
     PostService : Symbol('PostService'),
     PostController : Symbol('PostController'),

@@ -4,13 +4,12 @@ import { inject, injectable } from "tsyringe";
 import { AuthService } from "../service/auth.service";
 import { TOKENS } from "../../../lib/di/tokens";
 
-
 @injectable()
 export class AuthController {
   constructor(
-    @inject(TOKENS.AuthService)private readonly authService : AuthService,
-  ){};
-   register = async (req: Request, res: Response, next: NextFunction) => {
+    @inject(TOKENS.AuthService) private readonly authService: AuthService,
+  ) {}
+  register = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const user = await this.authService.register(req.body);
       res.status(201).json({
@@ -50,7 +49,8 @@ export class AuthController {
 
   login = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.authService.login(req.body);
+      const { email, password, fcmToken } = req.body;
+      const result = await this.authService.login({email,password,fcmToken});
       // 2FA enabled -> service sends a code and returns nothing
       if (!result) {
         res.status(200).json({
@@ -70,7 +70,11 @@ export class AuthController {
     }
   };
 
-  enable2FactorAuth = async (req: Request, res: Response, next: NextFunction) => {
+  enable2FactorAuth = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
     try {
       await this.authService.enable2FactorAuth(req.body);
       res.status(200).json({
@@ -88,7 +92,9 @@ export class AuthController {
     next: NextFunction,
   ) => {
     try {
-      const token = await this.authService.verify2FactorAuthCodeToLogin(req.body);
+      const token = await this.authService.verify2FactorAuthCodeToLogin(
+        req.body,
+      );
       res.status(200).json({
         message: "Logged In Successfully",
         success: true,
@@ -142,9 +148,14 @@ export class AuthController {
   };
   forgtPassword = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const {email} = req.body;
+      const { email } = req.body;
       await this.authService.forgetPassword(email);
-      res.status(200).json({ message: "Code sent successfully to your email", success: true });
+      res
+        .status(200)
+        .json({
+          message: "Code sent successfully to your email",
+          success: true,
+        });
     } catch (error) {
       next(error);
     }
@@ -152,7 +163,9 @@ export class AuthController {
   resetPassword = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.authService.resetPassword(req.body);
-      res.status(200).json({ message: "Your password has been reset", success: true });
+      res
+        .status(200)
+        .json({ message: "Your password has been reset", success: true });
     } catch (error) {
       next(error);
     }

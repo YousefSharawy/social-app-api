@@ -2,17 +2,24 @@ import { readFileSync } from "fs";
 import { s3CloudProvider } from "../../../lib/cloud/init";
 import { ICloudProvider } from "../../../pkg/cloud/cloud.interface";
 import { AppError } from "../../../pkg/error/error";
-import { userDoesNotExist } from "../error";
+import { noPendingFollowRequest, userDoesNotExist, youRequestedToFollowThisUser } from "../error";
 import { Types } from "mongoose";
 import { UpdateProfileDto } from "../dto/dto";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../lib/di/tokens";
 import { UserRepo } from "../repo/user.repo";
+import { FollowRequestRepo } from "../repo/follow.request.repo";
+import { BlockListRepo } from "../repo/block.list.repo";
 @injectable()
 export class UserService {
   private readonly cloudProvider: ICloudProvider = s3CloudProvider;
 
-  constructor(@inject(TOKENS.UserRepo) private readonly userRepo: UserRepo) {}
+  constructor(
+    @inject(TOKENS.UserRepo) private readonly userRepo: UserRepo,
+    @inject(TOKENS.FollowRequestRepo)
+    private readonly followRequestRepo: FollowRequestRepo,
+    @inject(TOKENS.BlockListRepo) private readonly blockListRepo: BlockListRepo,
+  ) {}
 
   uploadProfilePicture = async (file: Express.Multer.File, userID: string) => {
     file.buffer = readFileSync(file.path);
@@ -72,9 +79,26 @@ export class UserService {
     if (myId === targetId) throw new AppError("You can't follow yourself", 400);
     const target = await this.userRepo.getOne(
       { _id: targetId, isDeleted: false },
-      "_id",
+      "_id isPrivate",
     );
     if (!target) throw userDoesNotExist;
+    const blocked = await this.blockListRepo.getOne({
+      $or: [
+        { userId: myId, blockedId: target._id },
+        { userId: target._id, blockedId: myId },
+      ],
+    });
+    if (blocked) throw userDoesNotExist;
+    const following = await this.userRepo.getOne({
+      _id: myId,
+      following: targetId,
+    });
+    if (following) throw new AppError("You already follow this user", 409);
+    if (target.isPrivate) {
+      const result = await this.followRequestRepo.sendRequest(myId, targetId);
+      if (result.upsertedCount === 0) throw youRequestedToFollowThisUser;
+      return { status: "requested" };
+    }
     const me = await this.userRepo.update(
       { _id: myId, following: { $ne: targetId } },
       {
@@ -90,6 +114,7 @@ export class UserService {
         $addToSet: { followers: myId },
       },
     );
+    return { status: "following" };
   };
   unfollowUser = async (myId: string, targetId: string) => {
     if (!Types.ObjectId.isValid(targetId)) throw userDoesNotExist;
@@ -159,4 +184,8 @@ export class UserService {
     );
     return updatedUser;
   };
+  cancelFollowRequest = async (myId: string , targetId : string ) =>{
+    const deletedRequests = await this.followRequestRepo.cancelRequest(myId,targetId);
+    if(deletedRequests.deletedCount === 0 ) throw noPendingFollowRequest;
+  }
 }

@@ -23,6 +23,18 @@ export class RedisCacheProvider implements ICacheProvider {
       .connect()
       .catch((err) => console.log("Failed connection to Redis", err.message));
   }
+  sAdd(key: string, value: string): Promise<number> {
+    return this.client.sadd(key,value);
+  }
+  sRem(key: string): Promise<number> {
+    return this.client.srem(key);
+  }
+  sIsMember(key: string, value: string): Promise<number> {
+   return this.client.sismember(key,value);
+  }
+  sMembers(key: string): Promise<string[]> {
+    return this.client.smembers(key);
+  }
 
   async set(key:string, value:string, ttl:number) {
     return this.client.set(key, value, "EX", ttl);

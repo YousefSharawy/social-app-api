@@ -1,4 +1,4 @@
-import { toMs } from "./convert_time_units.js";
+import { toMs } from "./convert.time.units.js";
 import { Response } from "express";
 
 export async function setCookies(res: Response, accessToken: string,refreshToken:string) {

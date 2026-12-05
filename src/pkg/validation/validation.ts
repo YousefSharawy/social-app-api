@@ -1,10 +1,26 @@
-// import { z } from 'zod';
+import { NextFunction, Request, Response } from "express";
+import { z, ZodType } from "zod";
+import { AppError } from "../error/error";
 // import { AppError } from '../error/error.js'
-// export function validateBody(dto, body) {
-//     const result = z.safeParse(dto, body);
-//     if (result.success === false) {
-//         const errorMessages = result.error.issues.map(issues => `${issues.path ?? 'error'}: ${issues.message}`);
-//         throw new AppError(errorMessages.join(', '), 400);
-//     }
-//     return result.data;
-// }
+export function validate(schema: ZodType) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const error: string[] = [];
+      const result = schema.safeParse(req.body);
+      if (!result.success) {
+        error.push(
+          ...result.error.issues.map(
+            (issue) =>
+              `${issue.path.length ? "." + issue.path.join(".") : ""}: ${issue.message}`,
+          ),
+        );
+        throw new AppError(error.join(" ._"), 400);
+      }
+
+      req.body = result.data;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}

@@ -1,6 +1,6 @@
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { env } from "../config/env";
-import { toSec } from "../../pkg/utils/convert_time_units.js";
+import { toSec } from "../../pkg/utils/convert.time.units.js";
 import crypto from "crypto";
 
 export function generateToken(payload: JwtPayload) {

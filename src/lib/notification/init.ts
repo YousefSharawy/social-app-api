@@ -1,5 +1,7 @@
+import { FirebaseProvider } from "../../pkg/notification/firebase";
 import { MailjetProvider } from "../../pkg/notification/mailjet";
 import  {env}  from "../config/env";
+import fs from 'node:fs';
 
 export const mailjetProvider = new MailjetProvider({
     apiKey: env.mailjet.apiKey,
@@ -7,3 +9,6 @@ export const mailjetProvider = new MailjetProvider({
     fromEmail: env.mailjet.fromEmail,
     fromName: env.mailjet.fromName,
 });
+
+const firebaseConfig = JSON.parse(fs.readFileSync('',{encoding:'utf-8'}));
+export const firebaseProvider = new FirebaseProvider(firebaseConfig);

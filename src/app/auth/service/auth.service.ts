@@ -1,4 +1,3 @@
-import { IUser } from "../../users/model/user.model";
 import {
   Enable2FactorAuthDTO,
   LoginDTO,
@@ -18,12 +17,12 @@ import {
 import { comparePassword, hashPassword } from "../../../pkg/utils/hash/hash";
 import { generateOTP } from "../../../pkg/utils/otp";
 import { cacheProvider } from "../../../lib/cache/init";
-import { toSec } from "../../../pkg/utils/convert_time_units";
-import { otpTemplate } from "../../../lib/email/otp.template";
+import { toSec } from "../../../pkg/utils/convert.time.units";
+import { otpTemplate } from "../../../lib/notification/otp.template";
 import { INotificationProvider } from "../../../pkg/notification/notification.interface";
 import { invalidCode, noPayload, otpIsExpired } from "../error";
 import { issueTokens } from "../../../lib/token/token";
-import { verifyGoogleToken } from "../../../lib/token/google.auth";
+import { verifyGoogleToken } from "../../../lib/auth/google.auth";
 import { Provider } from "../../../lib/enum/enum";
 import { env } from "../../../lib/config/env";
 import jwt, { JwtPayload } from "jsonwebtoken";
@@ -31,6 +30,8 @@ import { AppError } from "../../../pkg/error/error";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../lib/di/tokens";
 import { UserRepo } from "../../users/repo/user.repo";
+import { FirebaseProvider } from "../../../pkg/notification/firebase";
+import { IUser } from "../../users/interface/user.interface";
 
 @injectable()
 export class AuthService {
@@ -39,7 +40,10 @@ export class AuthService {
 
   constructor(
     @inject(TOKENS.UserRepo) private readonly userRepo: UserRepo,
-    @inject(TOKENS.MaijetProvider)private readonly mailProvider: INotificationProvider,
+    @inject(TOKENS.MaijetProvider)
+    private readonly mailProvider: INotificationProvider,
+    @inject(TOKENS.FirebaseProvider)
+    private readonly firebaseProvider: FirebaseProvider,
   ) {}
   register = async (registerDto: RegisterDTO) => {
     // find user by emil
@@ -144,6 +148,17 @@ export class AuthService {
       await this.mailProvider.send(user.email, "2FA Code", otpTemplate(otp));
       return;
     }
+    if (loginDto.fcmToken) {
+      await this.userRepo.update(
+        { _id: user._id },
+        { $addToSet: { fcmToken: loginDto.fcmToken } },
+      );
+      await this.firebaseProvider.send(
+        loginDto.fcmToken,
+        "Social app",
+        "Welcome back",
+      );
+    }
     return issueTokens(user);
   };
 
@@ -195,6 +210,7 @@ export class AuthService {
     const { jti, exp } = jwt.decode(token) as JwtPayload;
     const secondsLeft = exp! - Math.floor(toSec("milliseconds", Date.now()));
     await cacheProvider.set(`revoked:${jti}`, "1", secondsLeft);
+
   };
   forgetPassword = async (email: string) => {
     const user = await this.userRepo.findByEmail(email);

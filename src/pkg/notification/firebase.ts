@@ -1,11 +1,11 @@
-import admin, { App, cert } from "firebase-admin";
+import admin, { App, cert, initializeApp } from "firebase-admin";
 import { getMessaging , Message } from "firebase-admin/messaging";
 import { INotificationProvider } from "./notification.interface";
 
-export class FirebasseProvider implements INotificationProvider {
+export class FirebaseProvider implements INotificationProvider {
     private readonly client : App;
     constructor(config:any) {
-        this.client = admin.initializeApp({
+        this.client = initializeApp({
         credential:cert(config)
         });
     }
@@ -18,8 +18,6 @@ export class FirebasseProvider implements INotificationProvider {
                 body
             },
         };
-        getMessaging(this.client).send(message);
-
+        await getMessaging(this.client).send(message);
     }
-
 }

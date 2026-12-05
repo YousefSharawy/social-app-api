@@ -96,10 +96,17 @@ export class UserController {
     next: NextFunction,
   ) => {
     try {
-      await this.userService.followUser(req.user?.id, req.params.id);
-      res.status(200).json({
-        message: "User followed successfully",
+      const result = await this.userService.followUser(
+        req.user?.id,
+        req.params.id,
+      );
+      res.status(result.status === "requested" ? 201 : 200).json({
+        message:
+          result.status === "requested"
+            ? "User follow requested successfully"
+            : "User followed successfully",
         success: true,
+        status: result.status,
       });
     } catch (error) {
       next(error);
@@ -149,13 +156,28 @@ export class UserController {
   ) => {
     try {
       const user = await this.userService.changeAccountPrivacy(req.user?.id);
-      res
-        .status(200)
-        .json({
-          message: "user account privacy has been changed successfully",
-          success: true,
-          data: user,
-        });
+      res.status(200).json({
+        message: "user account privacy has been changed successfully",
+        success: true,
+        data: user,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+  cancelFollowRequest = async (
+    req: Request <{targetId : string}>,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const myId = req.user?.id;
+      const targetId = req.params.targetId;
+       await this.userService.cancelFollowRequest(myId,targetId);
+      res.status(200).json({
+        message: "Request has been cancelled successfully",
+        success: true,
+      });
     } catch (error) {
       next(error);
     }

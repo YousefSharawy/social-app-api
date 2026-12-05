@@ -11,6 +11,7 @@ export interface RegisterDTO {
 export interface LoginDTO {
     email:string,
     password:string,
+    fcmToken?:string
 };
 
 export interface SendOTPDTO {

@@ -26,4 +26,4 @@ const schema = new Schema<IComment>({
     required: true,
   },
 });
-export const Comment = model("Comment", schema);
+export const Comment = model<IComment>("Comment", schema);
