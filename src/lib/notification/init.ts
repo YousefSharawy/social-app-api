@@ -10,5 +10,6 @@ export const mailjetProvider = new MailjetProvider({
     fromName: env.mailjet.fromName,
 });
 
-const firebaseConfig = JSON.parse(fs.readFileSync('',{encoding:'utf-8'}));
-export const firebaseProvider = new FirebaseProvider(firebaseConfig);
+// TODO(firebase): disabled until the service-account JSON path is set in .env
+// const firebaseConfig = JSON.parse(fs.readFileSync('',{encoding:'utf-8'}));
+// export const firebaseProvider = new FirebaseProvider(firebaseConfig);

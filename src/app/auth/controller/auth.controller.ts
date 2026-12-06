@@ -146,7 +146,7 @@ export class AuthController {
       next(error);
     }
   };
-  forgtPassword = async (req: Request, res: Response, next: NextFunction) => {
+  forgetPassword = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { email } = req.body;
       await this.authService.forgetPassword(email);

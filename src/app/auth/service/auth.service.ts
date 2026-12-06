@@ -16,7 +16,6 @@ import {
 } from "../../users/error";
 import { comparePassword, hashPassword } from "../../../pkg/utils/hash/hash";
 import { generateOTP } from "../../../pkg/utils/otp";
-import { cacheProvider } from "../../../lib/cache/init";
 import { toSec } from "../../../pkg/utils/convert.time.units";
 import { otpTemplate } from "../../../lib/notification/otp.template";
 import { INotificationProvider } from "../../../pkg/notification/notification.interface";
@@ -32,6 +31,7 @@ import { TOKENS } from "../../../lib/di/tokens";
 import { UserRepo } from "../../users/repo/user.repo";
 import { FirebaseProvider } from "../../../pkg/notification/firebase";
 import { IUser } from "../../users/interface/user.interface";
+import { ICacheProvider } from "../../../pkg/cache/cache.interface";
 
 @injectable()
 export class AuthService {
@@ -40,10 +40,11 @@ export class AuthService {
 
   constructor(
     @inject(TOKENS.UserRepo) private readonly userRepo: UserRepo,
-    @inject(TOKENS.MaijetProvider)
-    private readonly mailProvider: INotificationProvider,
-    @inject(TOKENS.FirebaseProvider)
-    private readonly firebaseProvider: FirebaseProvider,
+    @inject(TOKENS.MaijetProvider)private readonly mailProvider: INotificationProvider,
+    @inject(TOKENS.CacheProvider) private readonly cacheProvider: ICacheProvider,
+    // TODO(firebase): re-enable with notification/init.ts
+    // @inject(TOKENS.FirebaseProvider)
+    // private readonly firebaseProvider: FirebaseProvider,
   ) {}
   register = async (registerDto: RegisterDTO) => {
     // find user by emil
@@ -56,7 +57,7 @@ export class AuthService {
     registerDto.password = hashedPassword;
     const createdeUser = await this.userRepo.create(registerDto as IUser);
     const code = generateOTP();
-    await cacheProvider.set(
+    await this.cacheProvider.set(
       `${this.sendOtpKey}${createdeUser._id}`,
       code,
       toSec("minutes", 3),
@@ -76,7 +77,7 @@ export class AuthService {
     // if user verifired -> error
     if (user.isVerified) throw userAlreadyVerified;
     // if not found the otp -> error
-    const otp = await cacheProvider.get(`${this.sendOtpKey}${user._id}`);
+    const otp = await this.cacheProvider.get(`${this.sendOtpKey}${user._id}`);
     if (!otp) throw otpIsExpired;
     if (otp !== String(verifyAccountDto.code)) throw invalidCode;
 
@@ -89,7 +90,7 @@ export class AuthService {
         returnDocument: "after",
       },
     );
-    await cacheProvider.del(`${this.sendOtpKey}${updatedUser!._id}`);
+    await this.cacheProvider.del(`${this.sendOtpKey}${updatedUser!._id}`);
     return updatedUser;
   };
 
@@ -99,12 +100,12 @@ export class AuthService {
     // if user there -> error
     if (!user) throw userDoesNotExist;
     // if not found the otp -> error
-    const otp = await cacheProvider.get(`${this.sendOtpKey}${user._id}`);
+    const otp = await this.cacheProvider.get(`${this.sendOtpKey}${user._id}`);
 
     if (!otp) throw otpIsExpired;
 
     if (otp !== enable2FactorAuthDto.code) throw invalidCode;
-    await cacheProvider.del(`${this.sendOtpKey}${user._id}`);
+    await this.cacheProvider.del(`${this.sendOtpKey}${user._id}`);
     await this.userRepo.update(
       { email: enable2FactorAuthDto.email },
       { is2FactorAuthEnabled: true },
@@ -121,12 +122,12 @@ export class AuthService {
     // if user there -> error
     if (!user) throw userDoesNotExist;
     // if not found the otp -> error
-    const otp = await cacheProvider.get(`${this.sendOtpKey}${user._id}`);
+    const otp = await this.cacheProvider.get(`${this.sendOtpKey}${user._id}`);
 
     if (!otp) throw otpIsExpired;
 
     if (otp !== verify2FactorAuthCodeToLoginDto.code) throw invalidCode;
-    await cacheProvider.del(`${this.sendOtpKey}${user._id}`);
+    await this.cacheProvider.del(`${this.sendOtpKey}${user._id}`);
     return issueTokens(user);
   };
 
@@ -140,7 +141,7 @@ export class AuthService {
 
     if (user.is2FactorAuthEnabled) {
       const otp = generateOTP();
-      await cacheProvider.set(
+      await this.cacheProvider.set(
         `${this.sendOtpKey}${user._id}`,
         otp,
         toSec("minutes", 3),
@@ -153,11 +154,12 @@ export class AuthService {
         { _id: user._id },
         { $addToSet: { fcmToken: loginDto.fcmToken } },
       );
-      await this.firebaseProvider.send(
-        loginDto.fcmToken,
-        "Social app",
-        "Welcome back",
-      );
+      // TODO(firebase): re-enable with notification/init.ts
+      // await this.firebaseProvider.send(
+      //   loginDto.fcmToken,
+      //   "Social app",
+      //   "Welcome back",
+      // );
     }
     return issueTokens(user);
   };
@@ -167,7 +169,7 @@ export class AuthService {
     // if user there -> error
     if (!user) throw userDoesNotExist;
     const code = generateOTP();
-    await cacheProvider.set(
+    await this.cacheProvider.set(
       `${this.sendOtpKey}${user._id}`,
       code,
       toSec("minutes", 3),
@@ -200,7 +202,7 @@ export class AuthService {
     } catch {
       throw new AppError("Invalid or expired refresh token", 401);
     }
-    const revoked = await cacheProvider.get(`revoked:${payload.jti}`);
+    const revoked = await this.cacheProvider.get(`revoked:${payload.jti}`);
     if (revoked) throw new AppError("Token has been revoked", 401);
     const user = await this.userRepo.getOne({ _id: payload.id });
     if (!user) throw new AppError("Invalid or expired refresh token", 401);
@@ -209,7 +211,7 @@ export class AuthService {
   logout = async (token: string) => {
     const { jti, exp } = jwt.decode(token) as JwtPayload;
     const secondsLeft = exp! - Math.floor(toSec("milliseconds", Date.now()));
-    await cacheProvider.set(`revoked:${jti}`, "1", secondsLeft);
+    await this.cacheProvider.set(`revoked:${jti}`, "1", secondsLeft);
 
   };
   forgetPassword = async (email: string) => {
@@ -220,11 +222,11 @@ export class AuthService {
   resetPassword = async (resetPasswordDto: ResetPasswordDTO) => {
     const user = await this.userRepo.findByEmail(resetPasswordDto.email);
     if (!user) throw invalidCredentials;
-    const cachedCode = await cacheProvider.get(`${this.sendOtpKey}${user._id}`);
+    const cachedCode = await this.cacheProvider.get(`${this.sendOtpKey}${user._id}`);
     if (!cachedCode) throw otpIsExpired;
     if (resetPasswordDto.code !== cachedCode) throw invalidCode;
     const hashed = await hashPassword(resetPasswordDto.password);
     await this.userRepo.update({ _id: user._id }, { password: hashed });
-    await cacheProvider.del(`${this.sendOtpKey}${user._id}`);
+    await this.cacheProvider.del(`${this.sendOtpKey}${user._id}`);
   };
 }

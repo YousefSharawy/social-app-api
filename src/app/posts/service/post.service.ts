@@ -7,6 +7,7 @@ import { UserRepo } from "../../users/repo/user.repo";
 import { CommentRepo } from "../../comments/repo/comment.repo";
 import { userDoesNotExist } from "../../users/error";
 import { postNotFound } from "../error";
+import { ICacheProvider } from "../../../pkg/cache/cache.interface";
 
 @injectable()
 export class PostService {
@@ -14,6 +15,7 @@ export class PostService {
     @inject(TOKENS.PostRepo) private readonly postRepo: PostRepo,
     @inject(TOKENS.UserRepo) private readonly userRepo: UserRepo,
     @inject(TOKENS.CommentRepo) private readonly commentRepo: CommentRepo,
+    @inject(TOKENS.CacheProvider) private readonly cacheProvider: ICacheProvider,
   ) {}
   createPost = async (userId: string, createPostDto: CreatePostDTO) => {
     const user = await this.userRepo.getOne({ _id: userId });
@@ -22,6 +24,7 @@ export class PostService {
       ...createPostDto,
       userId: user._id,
     });
+    await this.cacheProvider.del(`${userId}GET:/api/posts`);
     return createdPost;
   };
   getMyPosts = async (userId: string) => {
@@ -42,6 +45,7 @@ export class PostService {
       { new: true, runValidators: true },
     );
     if (!updatedPost) throw postNotFound;
+    await this.cacheProvider.del(`${userId}GET:/api/posts`);
     return updatedPost;
   };
   deletePost = async (userId: string, postId: string) => {
@@ -50,5 +54,6 @@ export class PostService {
     if (!post) throw postNotFound;
     await this.postRepo.delete(post._id);
     await this.commentRepo.deleteByPostId(post._id);
+    await this.cacheProvider.del(`${userId}GET:/api/posts`);
   };
 }

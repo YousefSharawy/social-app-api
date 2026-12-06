@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { guard } from "../../lib/auth/guard";
-import { container } from "tsyringe";
+import container from "../../lib/di/container";
 import { UserController } from "./controller/user.controller";
 import { TOKENS } from "../../lib/di/tokens";
 import { uploadSingleFile } from "../../pkg/media/multer";

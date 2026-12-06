@@ -1,9 +1,12 @@
 import { readFileSync } from "fs";
-import { s3CloudProvider } from "../../../lib/cloud/init";
 import { ICloudProvider } from "../../../pkg/cloud/cloud.interface";
 import { AppError } from "../../../pkg/error/error";
-import { noPendingFollowRequest, userDoesNotExist, youRequestedToFollowThisUser } from "../error";
-import { Types } from "mongoose";
+import {
+  noPendingFollowRequest,
+  userDoesNotExist,
+  youRequestedToFollowThisUser,
+} from "../error";
+import mongoose, { Types } from "mongoose";
 import { UpdateProfileDto } from "../dto/dto";
 import { inject, injectable } from "tsyringe";
 import { TOKENS } from "../../../lib/di/tokens";
@@ -12,13 +15,13 @@ import { FollowRequestRepo } from "../repo/follow.request.repo";
 import { BlockListRepo } from "../repo/block.list.repo";
 @injectable()
 export class UserService {
-  private readonly cloudProvider: ICloudProvider = s3CloudProvider;
-
   constructor(
     @inject(TOKENS.UserRepo) private readonly userRepo: UserRepo,
     @inject(TOKENS.FollowRequestRepo)
     private readonly followRequestRepo: FollowRequestRepo,
     @inject(TOKENS.BlockListRepo) private readonly blockListRepo: BlockListRepo,
+    @inject(TOKENS.CloudProvider)
+    private readonly cloudProvider: ICloudProvider,
   ) {}
 
   uploadProfilePicture = async (file: Express.Multer.File, userID: string) => {
@@ -99,21 +102,34 @@ export class UserService {
       if (result.upsertedCount === 0) throw youRequestedToFollowThisUser;
       return { status: "requested" };
     }
-    const me = await this.userRepo.update(
-      { _id: myId, following: { $ne: targetId } },
-      {
-        $addToSet: { following: targetId },
-      },
-    );
-    if (!me) throw new AppError("You already follow this user", 409);
-    await this.userRepo.update(
-      {
-        _id: targetId,
-      },
-      {
-        $addToSet: { followers: myId },
-      },
-    );
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const me = await this.userRepo.update(
+          { _id: myId, following: { $ne: targetId } },
+          {
+            $addToSet: { following: targetId },
+          },
+          {
+            session,
+          },
+        );
+        if (!me) throw new AppError("You already follow this user", 409);
+        await this.userRepo.update(
+          {
+            _id: targetId,
+          },
+          {
+            $addToSet: { followers: myId },
+          },
+          {
+            session,
+          },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
     return { status: "following" };
   };
   unfollowUser = async (myId: string, targetId: string) => {
@@ -126,21 +142,24 @@ export class UserService {
     );
     if (!target) throw userDoesNotExist;
 
-    const me = await this.userRepo.update(
-      { _id: myId, following: targetId },
-      {
-        $pull: { following: targetId },
-      },
-    );
-    if (!me) throw new AppError("You don\'t follow this user", 400);
-    await this.userRepo.update(
-      {
-        _id: targetId,
-      },
-      {
-        $pull: { followers: myId },
-      },
-    );
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const me = await this.userRepo.update(
+          { _id: myId, following: targetId },
+          { $pull: { following: targetId } },
+          { session },
+        );
+        if (!me) throw new AppError("You don't follow this user", 400);
+        await this.userRepo.update(
+          { _id: targetId },
+          { $pull: { followers: myId } },
+          { session },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
   };
   searchUsers = async (q: string) => {
     if (!q?.trim()) return [];
@@ -184,8 +203,11 @@ export class UserService {
     );
     return updatedUser;
   };
-  cancelFollowRequest = async (myId: string , targetId : string ) =>{
-    const deletedRequests = await this.followRequestRepo.cancelRequest(myId,targetId);
-    if(deletedRequests.deletedCount === 0 ) throw noPendingFollowRequest;
-  }
+  cancelFollowRequest = async (myId: string, targetId: string) => {
+    const deletedRequests = await this.followRequestRepo.cancelRequest(
+      myId,
+      targetId,
+    );
+    if (deletedRequests.deletedCount === 0) throw noPendingFollowRequest;
+  };
 }

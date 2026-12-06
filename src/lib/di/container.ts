@@ -10,7 +10,7 @@ import { UserService } from "../../app/users/service/user.service";
 import { UserController } from "../../app/users/controller/user.controller";
 import { s3CloudProvider } from "../cloud/init";
 import { cacheProvider } from "../cache/init";
-import { firebaseProvider, mailjetProvider } from "../notification/init";
+import { /* firebaseProvider, */ mailjetProvider } from "../notification/init";
 import { PostRepo } from "../../app/posts/repo/post.repo";
 import { PostService } from "../../app/posts/service/post.service";
 import { PostController } from "../../app/posts/controller/post.controller";
@@ -42,7 +42,8 @@ container.registerSingleton<CommentController>(TOKENS.CommentController, Comment
 container.registerInstance(TOKENS.CacheProvider ,cacheProvider);
 container.registerInstance(TOKENS.CloudProvider , s3CloudProvider);
 container.registerInstance(TOKENS.MaijetProvider , mailjetProvider);
-container.registerInstance(TOKENS.FirebaseProvider , firebaseProvider);
+// TODO(firebase): re-enable with notification/init.ts
+// container.registerInstance(TOKENS.FirebaseProvider , firebaseProvider);
 
 
 export default container ; 
