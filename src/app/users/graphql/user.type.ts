@@ -1,6 +1,6 @@
 import { GraphQLBoolean, GraphQLID, GraphQLInt, GraphQLObjectType, GraphQLString } from "graphql/type";
 
-export const UserType = new GraphQLObjectType({
+export const GQLUserType = new GraphQLObjectType({
     name : 'UserQuery',
     fields : {
         id:{type : GraphQLID },
