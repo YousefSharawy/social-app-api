@@ -14,3 +14,7 @@ export  enum NotificationType {
   COMMENT = "comment",
   REACTION = "reaction",
 }
+export  enum OnModel {
+  GROUP = 'group',
+  USER = 'user',
+}

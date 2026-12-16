@@ -17,6 +17,8 @@ import { PostController } from "../../app/posts/controller/post.controller";
 import { CommentRepo } from "../../app/comments/repo/comment.repo";
 import { CommentService } from "../../app/comments/service/comment.service";
 import { CommentController } from "../../app/comments/controller/comment.controller";
+import { MessageRepo } from "../../app/users/repo/message.repo";
+import { GroupRepo } from "../../app/users/repo/group.repo";
 
 // Repos
 container.registerSingleton<AuthRepo>(TOKENS.AuthRepo, AuthRepo);
@@ -25,6 +27,8 @@ container.registerSingleton<PostRepo>(TOKENS.PostRepo, PostRepo);
 container.registerSingleton<CommentRepo>(TOKENS.CommentRepo, CommentRepo);
 container.registerSingleton<FollowRequestRepo>(TOKENS.FollowRequestRepo, FollowRequestRepo);
 container.registerSingleton<BlockListRepo>(TOKENS.BlockListRepo, BlockListRepo);
+container.registerSingleton<MessageRepo>(TOKENS.MessageRepo, MessageRepo);
+container.registerSingleton<GroupRepo>(TOKENS.GroupRepo, GroupRepo);
 
 // Services
 container.registerSingleton<AuthService>(TOKENS.AuthService, AuthService);

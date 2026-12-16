@@ -16,6 +16,8 @@ export const TOKENS = {
     CommentService : Symbol('CommentService'),
     CommentController : Symbol('CommentController'),
     CommentRepo : Symbol('CommentRepo'),
+    MessageRepo : Symbol('MessageRepo'),
+    GroupRepo : Symbol('GroupRepo'),
 
 
     CloudProvider: Symbol('CloudProvider'),
